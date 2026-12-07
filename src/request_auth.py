@@ -18,6 +18,23 @@ class RequestAuthError(Exception):
     """Raised when a server-to-server request fails authentication."""
 
 
+def _network_error_category(exc: requests.RequestException) -> str:
+    """Map a network exception to a fixed, non-sensitive diagnostic category."""
+    if isinstance(exc, requests.ConnectTimeout):
+        return "connect_timeout"
+    if isinstance(exc, requests.ReadTimeout):
+        return "read_timeout"
+    if isinstance(exc, requests.SSLError):
+        return "tls_error"
+    if isinstance(exc, requests.ConnectionError):
+        return "connection_error"
+    if isinstance(exc, requests.Timeout):
+        return "timeout"
+    if isinstance(exc, requests.TooManyRedirects):
+        return "too_many_redirects"
+    return "request_exception"
+
+
 def _claim_nonce(nonce: str, timestamp: int) -> bool:
     """Atomically claim a nonce in Supabase; duplicate primary keys are rejected."""
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
@@ -53,7 +70,12 @@ def _claim_nonce(nonce: str, timestamp: int) -> bool:
             timeout=6,
         )
     except requests.RequestException as exc:
-        raise RequestAuthError("request authentication storage unavailable") from exc
+        category = _network_error_category(exc)
+        # Emit only a fixed category; never log exception text or request data.
+        print(f"[DAMI_NONCE_NETWORK] category={category}", flush=True)
+        raise RequestAuthError(
+            f"request authentication storage unavailable: {category}"
+        ) from exc
 
     if response.status_code in (200, 201, 204):
         return True
