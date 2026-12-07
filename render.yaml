@@ -20,9 +20,13 @@ services:
         value: gemini-embedding-001
       - key: EMBEDDING_DIMENSION
         value: "768"
-      - key: SUPABASE_URL
+      - key: VECTOR_SUPABASE_URL
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: VECTOR_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: NONCE_SUPABASE_URL
+        sync: false
+      - key: NONCE_SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: SUPABASE_RPC_NAME
         value: match_dami_documents
