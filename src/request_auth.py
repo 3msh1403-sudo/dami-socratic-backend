@@ -8,7 +8,11 @@ from datetime import datetime, timezone
 
 import requests
 
-from .config import DAMI_RAG_SHARED_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+from .config import (
+    DAMI_RAG_SHARED_SECRET,
+    NONCE_SUPABASE_URL,
+    NONCE_SUPABASE_SERVICE_ROLE_KEY,
+)
 
 MAX_CLOCK_SKEW_SECONDS = 300
 NONCE_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
@@ -20,30 +24,30 @@ class RequestAuthError(Exception):
 
 def _network_error_category(exc: requests.RequestException) -> str:
     """Map a network exception to a fixed, non-sensitive diagnostic category."""
-    if isinstance(exc, requests.ConnectTimeout):
+    if isinstance(exc, requests.exceptions.ConnectTimeout):
         return "connect_timeout"
-    if isinstance(exc, requests.ReadTimeout):
+    if isinstance(exc, requests.exceptions.ReadTimeout):
         return "read_timeout"
-    if isinstance(exc, requests.SSLError):
+    if isinstance(exc, requests.exceptions.SSLError):
         return "tls_error"
-    if isinstance(exc, requests.ConnectionError):
+    if isinstance(exc, requests.exceptions.ConnectionError):
         return "connection_error"
-    if isinstance(exc, requests.Timeout):
+    if isinstance(exc, requests.exceptions.Timeout):
         return "timeout"
-    if isinstance(exc, requests.TooManyRedirects):
+    if isinstance(exc, requests.exceptions.TooManyRedirects):
         return "too_many_redirects"
     return "request_exception"
 
 
 def _claim_nonce(nonce: str, timestamp: int) -> bool:
     """Atomically claim a nonce in Supabase; duplicate primary keys are rejected."""
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+    if not NONCE_SUPABASE_URL or not NONCE_SUPABASE_SERVICE_ROLE_KEY:
         raise RequestAuthError("request authentication storage is not configured")
 
-    url = f"{SUPABASE_URL}/rest/v1/dami_rag_request_nonces"
+    url = f"{NONCE_SUPABASE_URL}/rest/v1/dami_rag_request_nonces"
     headers = {
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": NONCE_SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {NONCE_SUPABASE_SERVICE_ROLE_KEY}",
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
