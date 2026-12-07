@@ -3,8 +3,8 @@ from __future__ import annotations
 import requests
 
 from .config import (
-    SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY,
+    VECTOR_SUPABASE_URL,
+    VECTOR_SUPABASE_SERVICE_ROLE_KEY,
     SUPABASE_RPC_NAME,
     REQUEST_TIMEOUT,
 )
@@ -27,13 +27,13 @@ def match_documents(
     """
     if not query_embedding:
         return []
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+    if not VECTOR_SUPABASE_URL or not VECTOR_SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("Supabase server credentials are not configured.")
 
-    url = f"{SUPABASE_URL}/rest/v1/rpc/{SUPABASE_RPC_NAME}"
+    url = f"{VECTOR_SUPABASE_URL}/rest/v1/rpc/{SUPABASE_RPC_NAME}"
     headers = {
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": VECTOR_SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {VECTOR_SUPABASE_SERVICE_ROLE_KEY}",
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
