@@ -65,7 +65,24 @@ async def chat(request: Request):
             signature=request.headers.get("x-dami-signature"),
         )
     except RequestAuthError as exc:
+        # Log only a fixed diagnostic category; never log secrets, signatures,
+        # request headers, request bodies, or raw exception messages.
         reason = str(exc)
+        diagnostic_categories = {
+            "shared secret is not configured": "shared_secret_not_configured",
+            "request authentication storage is not configured": "nonce_storage_not_configured",
+            "request authentication storage unavailable": "nonce_storage_unavailable",
+            "request authentication storage rejected the request": "nonce_storage_rejected",
+            "request replay detected": "nonce_replay_detected",
+            "signature mismatch": "signature_mismatch",
+            "request timestamp expired": "timestamp_expired",
+            "invalid timestamp": "invalid_timestamp",
+            "invalid nonce": "invalid_nonce",
+            "invalid signature": "invalid_signature",
+            "invalid request target": "invalid_request_target",
+        }
+        diagnostic = diagnostic_categories.get(reason, "request_auth_rejected")
+        print(f"[DAMI_AUTH_DIAGNOSTIC] category={diagnostic}", flush=True)
         status = 503 if ("not configured" in reason or "unavailable" in reason) else 401
         raise HTTPException(status_code=status, detail="Request authentication failed.")
 
