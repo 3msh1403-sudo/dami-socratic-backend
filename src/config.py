@@ -37,9 +37,29 @@ GOOGLE_EMBEDDING_MODEL = os.getenv(
 ).strip()
 EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "768"))
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+# Legacy shared Supabase settings are kept only as a migration fallback.
+LEGACY_SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+LEGACY_SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
+# Vector database: textbook chunks, embeddings, and match_dami_documents RPC.
+VECTOR_SUPABASE_URL = (
+    os.getenv("VECTOR_SUPABASE_URL", "").strip().rstrip("/") or LEGACY_SUPABASE_URL
+)
+VECTOR_SUPABASE_SERVICE_ROLE_KEY = (
+    os.getenv("VECTOR_SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    or LEGACY_SUPABASE_SERVICE_ROLE_KEY
+)
 SUPABASE_RPC_NAME = os.getenv("SUPABASE_RPC_NAME", "match_dami_documents").strip()
+
+# Nonce database: replay protection only. Configure this to the separate
+# Supabase project that owns public.dami_rag_request_nonces.
+NONCE_SUPABASE_URL = (
+    os.getenv("NONCE_SUPABASE_URL", "").strip().rstrip("/") or LEGACY_SUPABASE_URL
+)
+NONCE_SUPABASE_SERVICE_ROLE_KEY = (
+    os.getenv("NONCE_SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    or LEGACY_SUPABASE_SERVICE_ROLE_KEY
+)
 DAMI_RAG_SHARED_SECRET = os.getenv("DAMI_RAG_SHARED_SECRET", "").strip()
 
 TEXTBOOK_TOP_K = int(os.getenv("TEXTBOOK_TOP_K", "4"))
@@ -89,10 +109,14 @@ def validate_settings() -> None:
         missing.append("GEMINI_MODEL_NAME")
     if not SCOPE_MODEL_NAME:
         missing.append("SCOPE_MODEL_NAME")
-    if not SUPABASE_URL:
-        missing.append("SUPABASE_URL")
-    if not SUPABASE_SERVICE_ROLE_KEY:
-        missing.append("SUPABASE_SERVICE_ROLE_KEY")
+    if not VECTOR_SUPABASE_URL:
+        missing.append("VECTOR_SUPABASE_URL")
+    if not VECTOR_SUPABASE_SERVICE_ROLE_KEY:
+        missing.append("VECTOR_SUPABASE_SERVICE_ROLE_KEY")
+    if not NONCE_SUPABASE_URL:
+        missing.append("NONCE_SUPABASE_URL")
+    if not NONCE_SUPABASE_SERVICE_ROLE_KEY:
+        missing.append("NONCE_SUPABASE_SERVICE_ROLE_KEY")
     if missing:
         raise RuntimeError(
             "Missing required environment variables: " + ", ".join(missing)
