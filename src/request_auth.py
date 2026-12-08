@@ -85,6 +85,8 @@ def _claim_nonce(nonce: str, timestamp: int) -> bool:
         return True
     if response.status_code == 409:
         return False
+    # Log only the HTTP status; never expose response bodies or credentials.
+    print(f"[DAMI_NONCE_STORAGE] status_code={response.status_code}", flush=True)
     raise RequestAuthError("request authentication storage rejected the request")
 
 
