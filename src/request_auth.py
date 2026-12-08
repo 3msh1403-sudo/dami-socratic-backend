@@ -45,12 +45,18 @@ def _claim_nonce(nonce: str, timestamp: int) -> bool:
         raise RequestAuthError("request authentication storage is not configured")
 
     url = f"{NONCE_SUPABASE_URL}/rest/v1/dami_rag_request_nonces"
+    # Supabase's new sb_secret_* keys are opaque API keys, not JWTs.
+    # The API gateway can derive the service-role authorization from apikey.
+    # Keep the Bearer header only for legacy service_role JWT compatibility.
     headers = {
         "apikey": NONCE_SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {NONCE_SUPABASE_SERVICE_ROLE_KEY}",
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
+    if not NONCE_SUPABASE_SERVICE_ROLE_KEY.startswith("sb_secret_"):
+        headers["Authorization"] = (
+            f"Bearer {NONCE_SUPABASE_SERVICE_ROLE_KEY}"
+        )
     expires = datetime.fromtimestamp(
         timestamp + MAX_CLOCK_SKEW_SECONDS, tz=timezone.utc
     ).isoformat()
