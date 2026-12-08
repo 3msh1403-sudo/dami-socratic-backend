@@ -91,8 +91,21 @@ def _claim_nonce(nonce: str, timestamp: int) -> bool:
         return True
     if response.status_code == 409:
         return False
-    # Log only the HTTP status; never expose response bodies or credentials.
-    print(f"[DAMI_NONCE_STORAGE] status_code={response.status_code}", flush=True)
+    # Log only a constrained PostgREST error code for diagnosis.
+    # Never log response bodies, messages, request data, or credentials.
+    error_code = "unknown"
+    try:
+        payload = response.json()
+        candidate = payload.get("code") if isinstance(payload, dict) else None
+        if isinstance(candidate, str) and re.fullmatch(r"[A-Z0-9_]{1,32}", candidate):
+            error_code = candidate
+    except (ValueError, requests.exceptions.JSONDecodeError):
+        pass
+    print(
+        f"[DAMI_NONCE_STORAGE] status_code={response.status_code} "
+        f"error_code={error_code}",
+        flush=True,
+    )
     raise RequestAuthError("request authentication storage rejected the request")
 
 
