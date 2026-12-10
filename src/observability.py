@@ -3,6 +3,10 @@ from __future__ import annotations
 import time
 import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
+
+
+_current_request_id: ContextVar[str | None] = ContextVar("dami_request_id", default=None)
 
 
 def _safe_error_code(exc: Exception) -> str:
@@ -13,6 +17,7 @@ def _safe_error_code(exc: Exception) -> str:
 
 @contextmanager
 def log_stage(name: str, *, request_id: str | None = None, **fields):
+    request_id = request_id or _current_request_id.get()
     started = time.perf_counter()
     metadata = " ".join(
         f"{key}={value}" for key, value in fields.items()
@@ -40,6 +45,7 @@ def log_stage(name: str, *, request_id: str | None = None, **fields):
 @contextmanager
 def log_request(method: str, path: str):
     request_id = uuid.uuid4().hex
+    token = _current_request_id.set(request_id)
     started = time.perf_counter()
     print(
         f"[DAMI_REQUEST] request_id={request_id} method={method} "
@@ -65,3 +71,5 @@ def log_request(method: str, path: str):
             f"http_status=200 duration_ms={elapsed}",
             flush=True,
         )
+    finally:
+        _current_request_id.reset(token)
