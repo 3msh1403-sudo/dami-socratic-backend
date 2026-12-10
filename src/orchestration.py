@@ -12,9 +12,10 @@ from .inference import generate_response
 from .embeddings import embed_query
 from .config import QA_RETRIEVAL_ENABLED
 from .config import MAX_QUESTION_LENGTH
+from .observability import log_stage
 
 
-def handle_question(question: str) -> str:
+def handle_question(question: str, request_id: str | None = None) -> str:
     """
     Run the original Amas pipeline with Dami's providers:
     Scope Detection -> Textbook Retrieval -> Optional Q&A Retrieval
@@ -30,7 +31,8 @@ def handle_question(question: str) -> str:
         )
 
     # 1. Detect question scope (same separate classification stage as Amas).
-    scope = detect_scope(question)
+    with log_stage("scope_detection", request_id=request_id):
+        scope = detect_scope(question)
 
     # 2. Handle non-RAG cases.
     if scope == "PROMPT_INJECTION":
@@ -53,7 +55,8 @@ def handle_question(question: str) -> str:
     # 3. BORDERLINE follows Amas behavior: attempt RAG rather than reject.
     # 4. Create one query embedding and reuse it across both retrieval lanes.
     # This avoids duplicate Google Embedding API calls for the same question.
-    query_vector = embed_query(question)
+    with log_stage("query_embedding", request_id=request_id):
+        query_vector = embed_query(question)
 
     # 5. Retrieve textbook context.
     textbook_docs = retrieve_textbook(
