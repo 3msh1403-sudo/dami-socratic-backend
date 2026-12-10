@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import requests
 
-from .config import (
+from .observability import log_stage\n\nfrom .config import (
     VECTOR_SUPABASE_URL,
     VECTOR_SUPABASE_SERVICE_ROLE_KEY,
     SUPABASE_RPC_NAME,
@@ -59,4 +59,4 @@ def match_documents(
     result = response.json()
     if not isinstance(result, list):
         raise RuntimeError("Supabase RPC returned an unexpected response.")
-    return result
+    print(\n        f\"[DAMI_RETRIEVAL] rpc={SUPABASE_RPC_NAME} status=success \"\n        f\"http_status={response.status_code} result_count={len(result)}\",\n        flush=True,\n    )\n    return result
