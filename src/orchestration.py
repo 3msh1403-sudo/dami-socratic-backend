@@ -59,31 +59,36 @@ def handle_question(question: str, request_id: str | None = None) -> str:
         query_vector = embed_query(question)
 
     # 5. Retrieve textbook context.
-    textbook_docs = retrieve_textbook(
-        question, query_embedding=query_vector
-    )
+    with log_stage("textbook_vector_retrieval", request_id=request_id):
+        textbook_docs = retrieve_textbook(
+            question, query_embedding=query_vector
+        )
 
     # 6. Retrieve optional similar Q&A examples.
     # Disabled by default until Dami QA records/metadata are confirmed.
-    qa_docs = (
-        retrieve_examples(question, query_embedding=query_vector)
-        if QA_RETRIEVAL_ENABLED
-        else []
-    )
+    with log_stage("optional_qa_retrieval", request_id=request_id, enabled=QA_RETRIEVAL_ENABLED):
+        qa_docs = (
+            retrieve_examples(question, query_embedding=query_vector)
+            if QA_RETRIEVAL_ENABLED
+            else []
+        )
 
     # 7. Format retrieved information.
-    textbook_context = format_textbook_context(textbook_docs)
-    few_shot_examples = format_few_shot_examples(qa_docs)
+    with log_stage("context_formatting", request_id=request_id, textbook_result_count=len(textbook_docs), qa_result_count=len(qa_docs)):
+        textbook_context = format_textbook_context(textbook_docs)
+        few_shot_examples = format_few_shot_examples(qa_docs)
 
     # 8. Build the Socratic system prompt.
-    system_prompt = build_system_prompt(
-        question=question,
-        textbook_context=textbook_context,
-        few_shot_examples=few_shot_examples,
-    )
+    with log_stage("socratic_prompt_build", request_id=request_id):
+        system_prompt = build_system_prompt(
+            question=question,
+            textbook_context=textbook_context,
+            few_shot_examples=few_shot_examples,
+        )
 
     # 9. Generate the final answer.
-    return generate_response(
-        system_prompt=system_prompt,
-        user_question=question,
-    )
+    with log_stage("final_generation", request_id=request_id):
+        return generate_response(
+            system_prompt=system_prompt,
+            user_question=question,
+        )
