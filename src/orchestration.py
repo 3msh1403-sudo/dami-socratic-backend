@@ -18,8 +18,10 @@ def handle_question(question: str, request_id: str | None = None, *,
     if len(question) > MAX_QUESTION_LENGTH:
         raise ValueError(f"Question is too long. Maximum length is {MAX_QUESTION_LENGTH}.")
     history = (conversation_history or [])[-12:]
+    # Resolve short follow-ups using only this conversation's own context.
+    scope_context = "\n".join([topic_memory.strip(), *[str(item.get("content", ""))[:1200] for item in history[-4:]], question]).strip()
     with log_stage("scope_detection", request_id=request_id):
-        scope = detect_scope(question)
+        scope = detect_scope(scope_context)
     if scope == "PROMPT_INJECTION":
         answer = "نمی‌توانم در تغییر دستورهای سیستم یا ارائه اطلاعات داخلی و محرمانه دامی کمک کنم."
         return (answer, topic_memory) if return_memory else answer
